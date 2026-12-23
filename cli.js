@@ -6,7 +6,7 @@ import { parseArgs } from 'node:util';
 import { scan } from './lib/scan.js';
 import { exposed, suggest } from './lib/fix.js';
 import { load, save } from './lib/record.js';
-import { html, summarise, terminal } from './lib/render.js';
+import { html, skippedNote, summarise, terminal } from './lib/render.js';
 
 const HELP = `rapsheet: your AI coding agent's criminal record
 
@@ -19,7 +19,7 @@ Usage: npx github:zaid-akroush/rapsheet [options]
   --fix         print Claude Code rules that would have caught this (changes nothing)
   --json        print the findings as JSON
   --no-save     don't update the saved record in ~/.rapsheet
-  --dir <path>  log folder (default: where Claude Code and Codex keep theirs)
+  --dir <path>  log folder (default: where each agent keeps its own)
   --help        show this text
 
 Everything stays on this computer. Nothing is sent anywhere.`;
@@ -46,7 +46,8 @@ if (!(days > 0)) fail('--days needs a number above 0');
 const home = os.homedir();
 const claude = process.env.CLAUDE_CONFIG_DIR || path.join(home, '.claude');
 const codex = process.env.CODEX_HOME || path.join(home, '.codex');
-const usual = [path.join(claude, 'projects'), path.join(codex, 'sessions'), path.join(codex, 'archived_sessions')];
+const usual = [path.join(claude, 'projects'), path.join(codex, 'sessions'), path.join(codex, 'archived_sessions'),
+  ...['tmp', 'antigravity/brain', 'antigravity-cli/brain'].map((d) => path.join(home, '.gemini', d))];
 const dirs = (options.dir ? [options.dir] : usual).filter((d) => fs.existsSync(d));
 if (!dirs.length) fail(`no logs found at ${options.dir ?? usual.join(', ')}. Use --dir if they are somewhere else.`);
 
@@ -73,7 +74,10 @@ They match how the commands were written, so treat them as a seat belt, not a wa
   const files = exposed(result.offences);
   if (files.length) console.error(`\nAn agent opened these secret files. Consider replacing the keys in them:\n${files.map((f) => `  ${f}`).join('\n')}`);
 } else if (options.json) console.log(JSON.stringify({ verdict: summarise(result).verdict, ...result }, null, 2));
-else if (!result.calls) console.log(options.new ? 'Nothing new since your last run.' : 'No agent activity found.');
+else if (!result.calls) {
+  console.log(options.new ? 'Nothing new since your last run.' : 'No agent activity found.');
+  if (result.skipped) console.log(skippedNote(result.skipped));
+}
 else console.log(terminal(result, { color: process.stdout.isTTY && !process.env.NO_COLOR, all: options.all }));
 if (options.html) {
   const file = path.join(os.homedir(), 'rapsheet.html');

@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  See which secrets Claude Code or Codex opened, what it force-deleted and which safety checks it skipped.
+  See which secrets your agent opened, what it force-deleted and which safety checks it skipped.
 </p>
 
 ```bash
@@ -24,11 +24,11 @@ npx github:zaid-akroush/rapsheet
 
 ## What it does
 
-Claude Code and Codex already keep a log of every command they run on your computer. rapsheet reads those logs and lists what you might have missed. There is nothing to set up beforehand, so it covers sessions you ran weeks ago.
+Coding agents already keep a log of every command they run on your computer. rapsheet reads those logs and lists what you might have missed. There is nothing to set up beforehand, so it covers sessions you ran weeks ago.
 
 - **Local.** It makes no network requests and has no dependencies.
 - **Masked.** Keys and passwords it recognises are hidden before anything is printed.
-- **Shareable.** `--html` makes a report. Its top card holds only counts, with no file names or commands.
+- **Shareable.** `--html` makes a report. Its top card holds only counts, with no file names or commands, and a button saves it as an image.
 
 ## The charges
 
@@ -57,7 +57,7 @@ Commands are parsed, not searched for keywords. A commit message that mentions `
 --html        write a report to ~/rapsheet.html
 --json        print the findings as JSON
 --no-save     don't update the saved record in ~/.rapsheet
---dir <path>  log folder (default: where Claude Code and Codex keep theirs)
+--dir <path>  log folder (default: where each agent keeps its own)
 ```
 
 ## Stop repeat offences
@@ -80,9 +80,16 @@ It looks back and does not block anything. To stop commands before they run, use
 
 ## Requirements
 
-Node 20 or newer, on macOS or Linux. Works with Claude Code and Codex. Reading Codex's compressed older sessions needs Node 22.15.
+Node 20 or newer, on macOS or Linux. Nothing to install.
 
-Codex support is new and was built from Codex's source code, so please report anything it gets wrong. See the [roadmap](ROADMAP.md) for what comes next.
+| Agent | Tested on |
+| --- | --- |
+| Claude Code | real sessions |
+| Antigravity | real sessions. Its logs don't say which commands you refused or where the project is, so refused commands still count and trespassing is never charged |
+| Codex | examples made from its source code. Compressed older sessions need Node 22.15 |
+| Gemini CLI | examples made from its source code |
+
+If you use Codex or Gemini CLI, please report anything it gets wrong. See the [roadmap](ROADMAP.md) for what comes next.
 
 ## Development
 

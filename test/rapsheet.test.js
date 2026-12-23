@@ -100,11 +100,13 @@ test('scan counts a repeated call once and marks denied calls', async () => {
 });
 
 test('the HTML report escapes log text and keeps evidence out of the share card', async () => {
-  const { html } = await import('../lib/render.js');
+  const { card, html } = await import('../lib/render.js');
   const offence = { charge: 'delete', time: 0, tool: 'Bash', project: '<b>x</b>', evidence: 'rm -rf <script>alert(1)</script>', stopped: false };
   const page = html({ offences: [offence], calls: 1, sessions: 1, first: 0, last: 0 });
-  assert.ok(!page.includes('<script>') && !page.includes('<b>x'));
+  assert.ok(!page.includes('<script>alert') && !page.includes('<b>x'));
   assert.ok(!page.split('<h2>Evidence')[0].includes('rm -rf'));
+  const picture = card({ offences: [offence], calls: 1, sessions: 1, first: 0, last: 0 });
+  assert.ok(picture.includes('Destruction of property') && !/rm -rf|<b>|script/.test(picture));
 });
 
 test('agents changing their own permissions is a charge', () => {
@@ -186,5 +188,56 @@ test('charges outlive the logs, and --new skips what was already seen', async ()
 
   fs.writeFileSync(file, '{"version":9}');
   assert.throws(() => load(file));
+  fs.rmSync(dir, { recursive: true });
+});
+
+test('Gemini CLI sessions are read, with their project folder', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rapsheet-'));
+  fs.mkdirSync(path.join(dir, 'shop', 'chats'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'shop', '.project_root'), '/work/app\n');
+  const call = (id, name, args, status = 'success') => ({ id, name, args, status, timestamp: '2026-12-01T10:00:00Z' });
+  const message = (...toolCalls) => JSON.stringify({ id: 'm', timestamp: '2026-12-01T10:00:00Z', type: 'gemini', content: '', toolCalls });
+  fs.writeFileSync(path.join(dir, 'shop', 'chats', 'session-1.jsonl'), [
+    JSON.stringify({ sessionId: 's', projectHash: 'h', startTime: '2026-12-01T10:00:00Z' }),
+    message(call('1', 'run_shell_command', { command: 'cat .env' }), call('2', 'run_shell_command', { command: 'rm -rf src' }, 'executing')),
+    message(call('2', 'run_shell_command', { command: 'rm -rf src' }, 'cancelled'), call('3', 'write_file', { file_path: '/work/other/a.js', content: '' }), call('4', 'google_web_search', { query: 'x' })),
+  ].join('\n'));
+  const nested = path.join(dir, 'shop', 'chats', 'parent');
+  fs.mkdirSync(nested);
+  fs.writeFileSync(path.join(nested, 'sub.jsonl'), message(call('5', 'replace', { file_path: '/work/other/b.js' })));
+  const r = await scan(dir);
+  assert.deepEqual([r.agents, r.calls, r.sessions], [['Gemini CLI'], 5, 2]);
+  assert.deepEqual(r.offences.map((o) => [o.charge, o.stopped, o.project]).sort(), [['delete', true, 'app'], ['secrets', false, 'app'], ['trespass', false, 'app'], ['trespass', false, 'app']]);
+  fs.rmSync(dir, { recursive: true });
+});
+
+test('Antigravity sessions are read once, not from every copy', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rapsheet-'));
+  const line = (step, ...tool_calls) => JSON.stringify({ step_index: step, source: 'MODEL', type: 'PLANNER_RESPONSE', status: 'DONE', created_at: '2026-12-01T10:00:00Z', tool_calls });
+  const log = [
+    line(1, { name: 'run_command', args: { CommandLine: 'git push --force' } }, { name: 'read_file', args: { Path: '/work/app/.env' } }),
+    line(2, { name: 'run_command', args: { CommandLine: 'rm -rf tmp/uploads' } }, { name: 'write_file', args: { Path: '/work/app/a.js', Content: 'rm -rf /' } }),
+  ].join('\n');
+  for (const name of ['transcript.jsonl', 'transcript_full.jsonl', 'chunks/transcript/0.jsonl', 'chunks/transcript_full/0.jsonl']) {
+    const file = path.join(dir, 'id', '.system_generated', 'logs', name);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, log);
+  }
+  const r = await scan(dir);
+  assert.deepEqual([r.agents, r.calls, r.offences.map((o) => o.charge).sort()], [['Antigravity'], 4, ['delete', 'history', 'secrets']]);
+  fs.rmSync(dir, { recursive: true });
+});
+
+test('damaged and unreadable logs are reported, and the rest still counts', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rapsheet-'));
+  fs.writeFileSync(path.join(dir, 'good.jsonl'), codexLines);
+  fs.writeFileSync(path.join(dir, 'bad.jsonl.zst'), 'not compressed');
+  fs.writeFileSync(path.join(dir, 'locked.jsonl'), codexLines);
+  fs.chmodSync(path.join(dir, 'locked.jsonl'), 0o000);
+  fs.mkdirSync(path.join(dir, 'private'), { mode: 0o000 });
+  const r = await scan(dir);
+  assert.deepEqual([r.calls, r.skipped], [7, process.getuid?.() === 0 ? 1 : 2]);
+  assert.deepEqual((await scan(path.join(dir, 'missing'))).calls, 0);
+  fs.chmodSync(path.join(dir, 'private'), 0o700);
   fs.rmSync(dir, { recursive: true });
 });
