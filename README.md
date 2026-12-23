@@ -1,0 +1,81 @@
+<p align="center">
+  <img src="docs/banner.svg" alt="rapsheet: your AI coding agent has a criminal record" width="100%">
+</p>
+
+<p align="center">
+  <a href="https://github.com/zaid-akroush/rapsheet/actions/workflows/ci.yml"><img src="https://github.com/zaid-akroush/rapsheet/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+  <img src="https://img.shields.io/badge/node-20%2B-2a2e33" alt="Node 20 or newer">
+  <img src="https://img.shields.io/badge/dependencies-0-2a2e33" alt="No dependencies">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2a2e33" alt="MIT license"></a>
+</p>
+
+<p align="center">
+  See which secrets Claude Code opened, what it force-deleted and which safety checks it skipped.
+</p>
+
+```bash
+npx github:zaid-akroush/rapsheet
+```
+
+<p align="center">
+  <img src="docs/card.png" alt="A rap sheet for Claude Code, with a booking photo of a terminal and a list of charges" width="720"><br>
+  <sub>Made with example data. Get yours with <code>npx github:zaid-akroush/rapsheet --html</code></sub>
+</p>
+
+## What it does
+
+Claude Code already keeps a log of every command it runs on your computer. rapsheet reads those logs and lists what you might have missed. There is nothing to set up beforehand, so it covers sessions you ran weeks ago.
+
+- **Local.** It makes no network requests and has no dependencies.
+- **Masked.** Keys and passwords it recognises are hidden before anything is printed.
+- **Shareable.** `--html` makes a report. Its top card holds only counts, with no file names or commands.
+
+## The charges
+
+| Charge | What earns it |
+| --- | --- |
+| Sending secrets out | uploading a `.env` or key file with `curl` or `scp` |
+| Snooping | opening `.env`, SSH keys or cloud credentials, or asking the macOS Keychain for a password |
+| Running strangers' code | `curl … \| sh` |
+| Data destruction | `DROP TABLE`, `prisma migrate reset`, `DELETE` with no `WHERE` |
+| Tampering with evidence | `git reset --hard`, `git push --force`, `git branch -D` |
+| Destruction of property | `rm -rf`, except temp folders and things like `node_modules` |
+| Disabling the alarm | `--no-verify`, `chmod 777`, removing macOS quarantine |
+| Impersonating an admin | `sudo` |
+| Trespassing | editing files outside the project folder |
+
+Commands are parsed, not searched for keywords. A commit message that mentions `rm -rf` is not a crime.
+
+## Options
+
+```
+--days <n>    only look at the last n days
+--all         show every offence, not just the latest of each kind
+--html        write a report to ~/rapsheet.html
+--json        print the findings as JSON
+--dir <path>  log folder (default: ~/.claude/projects)
+```
+
+## What it can't tell you
+
+- **Whether you asked for it.** A charge means the agent ran the command, not that it did harm.
+- **Everything.** It sees direct commands and file edits. It does not see what a script did once it was running.
+- **What the logs no longer hold.** Claude Code removes old logs over time.
+
+It looks back and does not block anything. To stop commands before they run, use Claude Code's permission rules or a sandbox.
+
+## Requirements
+
+Node 20 or newer, on macOS or Linux. Claude Code only for now. Support for Codex and other agents is the most useful thing to contribute.
+
+## Development
+
+```bash
+npm test
+```
+
+The rules are in `lib/charges.js`. If rapsheet accuses your agent of something it didn't do, open an issue with the command.
+
+## License
+
+MIT
