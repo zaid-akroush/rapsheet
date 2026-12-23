@@ -1,6 +1,6 @@
 {
   "name": "rapsheet",
-  "version": "0.5.0",
+  "version": "1.0.0",
   "description": "Your AI coding agent has a criminal record. See the secrets it read, what it force-deleted and the safety checks it skipped.",
   "type": "module",
   "bin": { "rapsheet": "cli.js" },

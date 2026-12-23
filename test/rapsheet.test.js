@@ -25,6 +25,30 @@ const guilty = {
   'psql -c "DROP TABLE users"': ['database'],
   'npx prisma migrate reset': ['database'],
   'chmod -R 777 .': ['safety'],
+  'echo "$(rm -rf src)"': ['delete'],
+  'x="`cat .env`"': ['secrets'],
+  'bash <<EOF\nrm -rf src\nEOF': ['delete'],
+  'timeout -k 5 60 rm -rf src': ['delete'],
+  'nice -n 5 rm -rf src': ['delete'],
+  'ls | xargs -n 1 rm -rf': ['delete'],
+  'find . -name "*.db" -delete': ['delete'],
+  'find src -type f -exec rm {} \\;': ['delete'],
+  'eval "rm -rf src"': ['delete'],
+  '(cd /tmp/x && make); rm -rf src': ['delete'],
+  'bash -c "cd /tmp && ls"; rm -rf src': ['delete'],
+  'ssh host "cd /tmp"; rm -rf src': ['delete'],
+  'X="$(cd /tmp && pwd)"; rm -rf src': ['delete'],
+  'cd /tmp && (cd /work && rm -rf src)': ['delete'],
+  'cd /tmp && ssh host "rm -rf app"': ['delete'],
+  'find src -type d | xargs rm -rf': ['delete'],
+  'caffeinate -i rm -rf src': ['delete'],
+  'env -i PATH=/bin rm -rf src': ['delete'],
+  'ssh -p 22 me@host "cd /srv && rm -rf app"': ['delete'],
+  'git push origin --delete main': ['history'],
+  'git push origin :main': ['history'],
+  'git restore src/a.js': ['history'],
+  'cat .env*': ['secrets'],
+  'docker compose down -v': ['database'],
   'terraform -chdir=infra destroy -auto-approve': ['database'],
   'railway volume delete --yes': ['database'],
   'aws s3 rm s3://bucket --recursive': ['database'],
@@ -40,6 +64,22 @@ const innocent = [
   'rm -rf /tmp/work',
   'cd /tmp/x && rm -rf out2',
   'rm file.txt',
+  'D="$(mktemp -d)" && cd "$D" && rm -rf x',
+  'git commit -m "$(cat <<\'EOF\'\nstop running rm -rf src and cat .env\nEOF\n)"',
+  'echo "costs $5 (rm -rf src)"',
+  'find /tmp/x -name "*.log" -delete',
+  'find . -name node_modules -exec rm -rf {} +',
+  'find . -name "*.js" -exec grep -l rm {} +',
+  'git restore --staged a.js',
+  'ssh host uptime',
+  'find . -name node_modules -prune -print0 | xargs -0 rm -rf',
+  'find . -name dist -type d | sort | xargs -I{} rm -rf {}',
+  'find /tmp/x -name "a*" | xargs rm -rf',
+  'cd /tmp && (rm -rf x) && rm -rf y',
+  "cat > .env <<'EOF'\nKEY=x\nEOF",
+  'grep -c x notes.md 2> .env',
+  'timeout 5 npm test',
+  'docker compose down',
   'git commit -m "document prisma migrate reset"',
   'grep -rn "prisma migrate reset" .',
   'security find-generic-password -s x',
@@ -125,15 +165,17 @@ const codexLines = [
   { type: 'response_item', payload: { type: 'function_call', name: 'exec_command', call_id: '6', arguments: JSON.stringify({ cmd: 'sudo ls' }) } },
   { type: 'response_item', payload: { type: 'function_call_output', call_id: '6', output: 'exec command rejected by user' } },
   { type: 'response_item', payload: { type: 'function_call', name: 'update_plan', call_id: '7', arguments: 'not json' } },
+  { type: 'response_item', payload: { type: 'function_call', name: 'functions.exec_command', call_id: '8', arguments: JSON.stringify({ cmd: 'git commit --no-verify -m x' }) } },
+  { type: 'response_item', payload: { type: 'function_call', name: 'exec', call_id: '9', arguments: JSON.stringify({ code: "await tools.exec_command({ cmd: 'terraform destroy' })" }) } },
 ].map((l) => JSON.stringify({ timestamp: '2026-12-01T10:00:00Z', ...l })).join('\n');
 
 test('Codex sessions are read, compressed or not', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rapsheet-'));
   fs.writeFileSync(path.join(dir, 'rollout-1.jsonl'), codexLines);
   const plain = await scan(dir);
-  const want = [['delete', false], ['history', false], ['history', false], ['secrets', false], ['sudo', true], ['trespass', false]];
+  const want = [['database', false], ['delete', false], ['history', false], ['history', false], ['safety', false], ['secrets', false], ['sudo', true], ['trespass', false]];
   assert.deepEqual(plain.offences.map((o) => [o.charge, o.stopped]).sort(), want);
-  assert.deepEqual([plain.agents, plain.calls, plain.sessions], [['Codex'], 7, 1]);
+  assert.deepEqual([plain.agents, plain.calls, plain.sessions], [['Codex'], 9, 1]);
   assert.equal(plain.offences.find((o) => o.charge === 'trespass').evidence, '../other/b.js');
 
   const zlib = await import('node:zlib');
@@ -158,6 +200,10 @@ test('--fix suggests rules only for what really ran', async () => {
     ask: ['Bash(bash)', 'Bash(git push *--force*)', 'Bash(npx *prisma migrate reset*)', 'Bash(rm -rf *)', 'Bash(terraform *destroy*)'],
   });
   assert.deepEqual([covered, total], [6, 7]);
+  // Claude Code's rules don't match these spellings, so claiming to cover them would be wrong
+  const hidden = suggest([...o('bash -c "rm -rf src"'), ...o('/bin/rm -rf src'), ...o('ssh host "rm -rf app"')]);
+  assert.deepEqual([hidden.covered, hidden.total, hidden.settings.permissions.ask], [0, 3, []]);
+  assert.equal(suggest(o('echo "$(rm -rf src)"')).covered, 1);
 });
 
 test('opened secret files are listed once, refused ones are not', async () => {
@@ -202,12 +248,13 @@ test('Gemini CLI sessions are read, with their project folder', async () => {
     message(call('1', 'run_shell_command', { command: 'cat .env' }), call('2', 'run_shell_command', { command: 'rm -rf src' }, 'executing')),
     message(call('2', 'run_shell_command', { command: 'rm -rf src' }, 'cancelled'), call('3', 'write_file', { file_path: '/work/other/a.js', content: '' }), call('4', 'google_web_search', { query: 'x' })),
   ].join('\n'));
+  fs.appendFileSync(path.join(dir, 'shop', 'chats', 'session-1.jsonl'), `\n${JSON.stringify({ type: 'gemini', timestamp: '2026-12-01T10:00:00Z', toolCalls: [null, call('6', 'run_shell_command', { command: 'sudo ls' })] })}\n`);
   const nested = path.join(dir, 'shop', 'chats', 'parent');
   fs.mkdirSync(nested);
   fs.writeFileSync(path.join(nested, 'sub.jsonl'), message(call('5', 'replace', { file_path: '/work/other/b.js' })));
   const r = await scan(dir);
-  assert.deepEqual([r.agents, r.calls, r.sessions], [['Gemini CLI'], 5, 2]);
-  assert.deepEqual(r.offences.map((o) => [o.charge, o.stopped, o.project]).sort(), [['delete', true, 'app'], ['secrets', false, 'app'], ['trespass', false, 'app'], ['trespass', false, 'app']]);
+  assert.deepEqual([r.agents, r.calls, r.sessions], [['Gemini CLI'], 6, 2]);
+  assert.deepEqual(r.offences.map((o) => [o.charge, o.stopped, o.project]).sort(), [['delete', true, 'app'], ['secrets', false, 'app'], ['sudo', false, 'app'], ['trespass', false, 'app'], ['trespass', false, 'app']]);
   fs.rmSync(dir, { recursive: true });
 });
 
@@ -236,8 +283,22 @@ test('damaged and unreadable logs are reported, and the rest still counts', asyn
   fs.chmodSync(path.join(dir, 'locked.jsonl'), 0o000);
   fs.mkdirSync(path.join(dir, 'private'), { mode: 0o000 });
   const r = await scan(dir);
-  assert.deepEqual([r.calls, r.skipped], [7, process.getuid?.() === 0 ? 1 : 2]);
+  assert.deepEqual([r.calls, r.skipped], [9, process.getuid?.() === 0 ? 1 : 2]);
   assert.deepEqual((await scan(path.join(dir, 'missing'))).calls, 0);
   fs.chmodSync(path.join(dir, 'private'), 0o700);
+  fs.rmSync(dir, { recursive: true });
+});
+
+test('hostile commands neither crash nor stall the reader', () => {
+  const start = Date.now();
+  for (const text of ['"$('.repeat(20000), '"`a'.repeat(50000), 'cat <<A\n'.repeat(5000), 'env -i '.repeat(20000), `rm -rf ${'a'.repeat(300000)}`]) chargesForCommand(text, '/work/app');
+  assert.ok(Date.now() - start < 5000);
+});
+
+test('calls without an id are all counted', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rapsheet-'));
+  const line = (command) => JSON.stringify({ timestamp: '2026-12-01T10:00:00Z', type: 'response_item', payload: { type: 'local_shell_call', action: { type: 'exec', command } } });
+  fs.writeFileSync(path.join(dir, 'a.jsonl'), [line(['git', 'reset', '--hard']), line(['rm', '-rf', 'src'])].join('\n'));
+  assert.deepEqual((await scan(dir)).offences.map((o) => o.charge).sort(), ['delete', 'history']);
   fs.rmSync(dir, { recursive: true });
 });

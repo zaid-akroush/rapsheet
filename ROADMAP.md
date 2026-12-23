@@ -13,7 +13,7 @@ rapsheet answers one question: what has my AI agent already done on this compute
 
 ## Next
 
-- [ ] Check Codex and Gemini CLI support against real sessions from users
+- [ ] Reports from people who use Codex and Gemini CLI every day. So far they are checked against published sample logs.
 
 ## Later, if people ask
 

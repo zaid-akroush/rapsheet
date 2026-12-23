@@ -20,6 +20,7 @@ Usage: npx github:zaid-akroush/rapsheet [options]
   --json        print the findings as JSON
   --no-save     don't update the saved record in ~/.rapsheet
   --dir <path>  log folder (default: where each agent keeps its own)
+  --version     show the version
   --help        show this text
 
 Everything stays on this computer. Nothing is sent anywhere.`;
@@ -33,7 +34,7 @@ let options;
 try {
   options = parseArgs({ options: {
     days: { type: 'string' }, all: { type: 'boolean' }, html: { type: 'boolean' }, fix: { type: 'boolean' }, new: { type: 'boolean' }, 'no-save': { type: 'boolean' },
-    json: { type: 'boolean' }, dir: { type: 'string' }, help: { type: 'boolean', short: 'h' },
+    json: { type: 'boolean' }, dir: { type: 'string' }, help: { type: 'boolean', short: 'h' }, version: { type: 'boolean', short: 'v' },
   } }).values;
 } catch (error) { fail(`${error.message}\nTry --help.`); }
 
@@ -41,6 +42,11 @@ if (options.help) {
   console.log(HELP);
   process.exit(0);
 }
+if (options.version) {
+  console.log(JSON.parse(fs.readFileSync(new URL('package.json', import.meta.url), 'utf8')).version);
+  process.exit(0);
+}
+if (process.platform === 'win32') fail('Windows is not supported yet, because its paths and commands would be misread. It works inside WSL.');
 const days = Number(options.days ?? Infinity);
 if (!(days > 0)) fail('--days needs a number above 0');
 const home = os.homedir();

@@ -45,7 +45,7 @@ Coding agents already keep a log of every command they run on your computer. rap
 | Impersonating an admin | `sudo` |
 | Trespassing | editing files outside the project folder |
 
-Commands are parsed, not searched for keywords. A commit message that mentions `rm -rf` is not a crime.
+Commands are parsed, not searched for keywords. A commit message that mentions `rm -rf` is not a crime, but one hidden in `bash -c`, `ssh`, `xargs` or `$(…)` is.
 
 ## Options
 
@@ -56,6 +56,7 @@ Commands are parsed, not searched for keywords. A commit message that mentions `
 --fix         print Claude Code rules that would have caught this
 --html        write a report to ~/rapsheet.html
 --json        print the findings as JSON
+--version     show the version
 --no-save     don't update the saved record in ~/.rapsheet
 --dir <path>  log folder (default: where each agent keeps its own)
 ```
@@ -68,7 +69,7 @@ npx github:zaid-akroush/rapsheet --fix
 
 This prints [permission rules](https://code.claude.com/docs/en/permissions) for Claude Code, based on what your agent really ran. Secret files are blocked, and risky commands ask you first. It also lists the secret files your agent opened, so you know which keys to replace. It changes nothing: you decide what to paste into `~/.claude/settings.json`.
 
-The rules match how a command is written, so another spelling can get past them. For a hard limit, use a sandbox.
+The rules match how a command is written, so another spelling, or a command inside `bash -c` or `ssh`, can get past them. For a hard limit, use a sandbox.
 
 ## What it can't tell you
 
@@ -80,14 +81,14 @@ It looks back and does not block anything. To stop commands before they run, use
 
 ## Requirements
 
-Node 20 or newer, on macOS or Linux. Nothing to install.
+Node 20 or newer, on macOS, Linux or WSL. Nothing to install.
 
 | Agent | Tested on |
 | --- | --- |
 | Claude Code | real sessions |
 | Antigravity | real sessions. Its logs don't say which commands you refused or where the project is, so refused commands still count and trespassing is never charged |
-| Codex | examples made from its source code. Compressed older sessions need Node 22.15 |
-| Gemini CLI | examples made from its source code |
+| Codex | published sample logs: mostly test files, plus a few real sessions. Compressed older sessions need Node 22.15 |
+| Gemini CLI | published sample logs: mostly test files, plus a few real sessions |
 
 If you use Codex or Gemini CLI, please report anything it gets wrong. See the [roadmap](ROADMAP.md) for what comes next.
 
