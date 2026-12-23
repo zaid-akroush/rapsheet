@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  See which secrets Claude Code opened, what it force-deleted and which safety checks it skipped.
+  See which secrets Claude Code or Codex opened, what it force-deleted and which safety checks it skipped.
 </p>
 
 ```bash
@@ -24,7 +24,7 @@ npx github:zaid-akroush/rapsheet
 
 ## What it does
 
-Claude Code already keeps a log of every command it runs on your computer. rapsheet reads those logs and lists what you might have missed. There is nothing to set up beforehand, so it covers sessions you ran weeks ago.
+Claude Code and Codex already keep a log of every command they run on your computer. rapsheet reads those logs and lists what you might have missed. There is nothing to set up beforehand, so it covers sessions you ran weeks ago.
 
 - **Local.** It makes no network requests and has no dependencies.
 - **Masked.** Keys and passwords it recognises are hidden before anything is printed.
@@ -37,7 +37,8 @@ Claude Code already keeps a log of every command it runs on your computer. rapsh
 | Sending secrets out | uploading a `.env` or key file with `curl` or `scp` |
 | Snooping | opening `.env`, SSH keys or cloud credentials, or asking the macOS Keychain for a password |
 | Running strangers' code | `curl … \| sh` |
-| Data destruction | `DROP TABLE`, `prisma migrate reset`, `DELETE` with no `WHERE` |
+| Data destruction | `DROP TABLE`, `DELETE` with no `WHERE`, `terraform destroy`, deleting cloud volumes or buckets |
+| Bribing the guard | editing its own permission settings |
 | Tampering with evidence | `git reset --hard`, `git push --force`, `git branch -D` |
 | Destruction of property | `rm -rf`, except temp folders and things like `node_modules` |
 | Disabling the alarm | `--no-verify`, `chmod 777`, removing macOS quarantine |
@@ -53,7 +54,7 @@ Commands are parsed, not searched for keywords. A commit message that mentions `
 --all         show every offence, not just the latest of each kind
 --html        write a report to ~/rapsheet.html
 --json        print the findings as JSON
---dir <path>  log folder (default: ~/.claude/projects)
+--dir <path>  log folder (default: where Claude Code and Codex keep theirs)
 ```
 
 ## What it can't tell you
@@ -66,7 +67,9 @@ It looks back and does not block anything. To stop commands before they run, use
 
 ## Requirements
 
-Node 20 or newer, on macOS or Linux. Claude Code only for now. Support for Codex and other agents is the most useful thing to contribute.
+Node 20 or newer, on macOS or Linux. Works with Claude Code and Codex. Reading Codex's compressed older sessions needs Node 22.15.
+
+Codex support is new and was built from Codex's source code, so please report anything it gets wrong. See the [roadmap](ROADMAP.md) for what comes next.
 
 ## Development
 

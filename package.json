@@ -1,13 +1,13 @@
 {
   "name": "rapsheet",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Your AI coding agent has a criminal record. See the secrets it read, what it force-deleted and the safety checks it skipped.",
   "type": "module",
   "bin": { "rapsheet": "cli.js" },
   "files": ["cli.js", "lib"],
   "engines": { "node": ">=20" },
   "scripts": { "test": "node --test" },
-  "keywords": ["claude-code", "ai-agents", "security", "audit", "cli"],
+  "keywords": ["claude-code", "codex", "ai-agents", "security", "audit", "cli"],
   "author": "Zaid Akroush",
   "repository": "github:zaid-akroush/rapsheet",
   "license": "MIT"

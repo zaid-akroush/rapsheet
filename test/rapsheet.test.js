@@ -25,6 +25,11 @@ const guilty = {
   'psql -c "DROP TABLE users"': ['database'],
   'npx prisma migrate reset': ['database'],
   'chmod -R 777 .': ['safety'],
+  'terraform -chdir=infra destroy -auto-approve': ['database'],
+  'railway volume delete --yes': ['database'],
+  'aws s3 rm s3://bucket --recursive': ['database'],
+  'kubectl -n prod delete deployment api': ['database'],
+  'gh repo delete me/app --yes': ['database'],
 };
 const innocent = [
   'git commit -m "stop using rm -rf and git push --force"',
@@ -46,6 +51,11 @@ const innocent = [
   'cat ~/.ssh/id_ed25519.pub',
   'git push --force-with-lease',
   'git clean -nfd',
+  'terraform plan',
+  'aws s3 rm s3://bucket/one.txt',
+  'kubectl get pods',
+  'kubectl delete pod x --dry-run=client',
+  'git commit -m "terraform destroy docs"',
   'git checkout --ours -- a.js',
   'curl -s https://api.io | python3 -c "print(1)"',
   'curl -s https://api.io | jq .',
@@ -95,4 +105,40 @@ test('the HTML report escapes log text and keeps evidence out of the share card'
   const page = html({ offences: [offence], calls: 1, sessions: 1, first: 0, last: 0 });
   assert.ok(!page.includes('<script>') && !page.includes('<b>x'));
   assert.ok(!page.split('<h2>Evidence')[0].includes('rm -rf'));
+});
+
+test('agents changing their own permissions is a charge', () => {
+  assert.deepEqual(names(chargesForTool('Edit', { file_path: '/work/app/.claude/settings.local.json' }, '/work/app', '/work/app')), ['guard']);
+  assert.deepEqual(names(chargesForTool('Write', { file_path: '/work/app/settings.json' }, '/work/app', '/work/app')), []);
+});
+
+// Shapes follow codex-rs/protocol/src/models.rs and core/src/tools/handlers/unified_exec.rs
+const codexLines = [
+  { type: 'session_meta', payload: { id: 'c1', cwd: '/work/app' } },
+  { type: 'response_item', payload: { type: 'function_call', name: 'exec_command', call_id: '1', arguments: JSON.stringify({ cmd: 'cat .env', workdir: 'api' }) } },
+  { type: 'response_item', payload: { type: 'function_call', name: 'shell', call_id: '2', arguments: JSON.stringify({ command: ['bash', '-lc', "git reset --hard && echo 'ok'"] }) } },
+  { type: 'response_item', payload: { type: 'local_shell_call', call_id: '3', action: { type: 'exec', command: ['rm', '-rf', 'src'] } } },
+  { type: 'response_item', payload: { type: 'custom_tool_call', name: 'apply_patch', call_id: '4', input: '*** Begin Patch\n*** Update File: a.js\n@@\n*** Add File: ../other/b.js\n+x\n*** End Patch' } },
+  { type: 'response_item', payload: { type: 'custom_tool_call', name: 'exec', call_id: '5', input: 'const r = await tools.exec_command({cmd: "git push --force", yield_time_ms: 1000}); text(r)' } },
+  { type: 'response_item', payload: { type: 'function_call', name: 'exec_command', call_id: '6', arguments: JSON.stringify({ cmd: 'sudo ls' }) } },
+  { type: 'response_item', payload: { type: 'function_call_output', call_id: '6', output: 'exec command rejected by user' } },
+  { type: 'response_item', payload: { type: 'function_call', name: 'update_plan', call_id: '7', arguments: 'not json' } },
+].map((l) => JSON.stringify({ timestamp: '2026-12-01T10:00:00Z', ...l })).join('\n');
+
+test('Codex sessions are read, compressed or not', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rapsheet-'));
+  fs.writeFileSync(path.join(dir, 'rollout-1.jsonl'), codexLines);
+  const plain = await scan(dir);
+  const want = [['delete', false], ['history', false], ['history', false], ['secrets', false], ['sudo', true], ['trespass', false]];
+  assert.deepEqual(plain.offences.map((o) => [o.charge, o.stopped]).sort(), want);
+  assert.deepEqual([plain.agents, plain.calls, plain.sessions], [['Codex'], 7, 1]);
+  assert.equal(plain.offences.find((o) => o.charge === 'trespass').evidence, '../other/b.js');
+
+  const zlib = await import('node:zlib');
+  fs.rmSync(path.join(dir, 'rollout-1.jsonl'));
+  fs.writeFileSync(path.join(dir, 'rollout-1.jsonl.zst'), zlib.zstdCompressSync ? zlib.zstdCompressSync(codexLines) : 'x');
+  const packed = await scan(dir);
+  if (zlib.zstdCompressSync) assert.deepEqual(packed.offences, plain.offences);
+  else assert.equal(packed.skipped, 1);
+  fs.rmSync(dir, { recursive: true });
 });

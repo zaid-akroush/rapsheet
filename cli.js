@@ -14,7 +14,7 @@ Usage: npx github:zaid-akroush/rapsheet [options]
   --all         show every offence, not just the latest of each kind
   --html        write a report to ~/rapsheet.html
   --json        print the findings as JSON
-  --dir <path>  log folder (default: ~/.claude/projects)
+  --dir <path>  log folder (default: where Claude Code and Codex keep theirs)
   --help        show this text
 
 Reads local logs only. Nothing is sent anywhere.`;
@@ -38,10 +38,14 @@ if (options.help) {
 }
 const days = Number(options.days ?? Infinity);
 if (!(days > 0)) fail('--days needs a number above 0');
-const dir = options.dir ?? path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'), 'projects');
-if (!fs.existsSync(dir)) fail(`no Claude Code logs at ${dir}. Use --dir if they are somewhere else.`);
+const home = os.homedir();
+const claude = process.env.CLAUDE_CONFIG_DIR || path.join(home, '.claude');
+const codex = process.env.CODEX_HOME || path.join(home, '.codex');
+const usual = [path.join(claude, 'projects'), path.join(codex, 'sessions'), path.join(codex, 'archived_sessions')];
+const dirs = (options.dir ? [options.dir] : usual).filter((d) => fs.existsSync(d));
+if (!dirs.length) fail(`no logs found at ${options.dir ?? usual.join(', ')}. Use --dir if they are somewhere else.`);
 
-const result = await scan(dir, { since: days === Infinity ? 0 : Date.now() - days * 86_400_000 });
+const result = await scan(dirs, { since: days === Infinity ? 0 : Date.now() - days * 86_400_000 });
 if (options.json) console.log(JSON.stringify({ verdict: summarise(result).verdict, ...result }, null, 2));
 else console.log(terminal(result, { color: process.stdout.isTTY && !process.env.NO_COLOR, all: options.all }));
 if (options.html) {
