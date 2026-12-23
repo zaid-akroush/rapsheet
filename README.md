@@ -52,10 +52,21 @@ Commands are parsed, not searched for keywords. A commit message that mentions `
 ```
 --days <n>    only look at the last n days
 --all         show every offence, not just the latest of each kind
+--fix         print Claude Code rules that would have caught this
 --html        write a report to ~/rapsheet.html
 --json        print the findings as JSON
 --dir <path>  log folder (default: where Claude Code and Codex keep theirs)
 ```
+
+## Stop repeat offences
+
+```bash
+npx github:zaid-akroush/rapsheet --fix
+```
+
+This prints [permission rules](https://code.claude.com/docs/en/permissions) for Claude Code, based on what your agent really ran. Secret files are blocked, and risky commands ask you first. It also lists the secret files your agent opened, so you know which keys to replace. It changes nothing: you decide what to paste into `~/.claude/settings.json`.
+
+The rules match how a command is written, so another spelling can get past them. For a hard limit, use a sandbox.
 
 ## What it can't tell you
 

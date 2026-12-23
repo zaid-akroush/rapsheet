@@ -2,7 +2,7 @@
 
 rapsheet answers one question: what has my AI agent already done on this computer? Features that don't help answer it, or help you act on the answer, stay out.
 
-## 0.2: more agents, bigger crimes (in progress)
+## 0.2: more agents, bigger crimes
 
 - [x] Codex, including compressed older sessions
 - [x] Cloud deletions: `terraform destroy`, volumes, buckets, clusters. In April 2026 an agent [deleted a company's production database and its backups](https://www.techspot.com/news/112207-ai-coding-agent-running-claude-wiped-startup-database.html) this way.
@@ -11,9 +11,9 @@ rapsheet answers one question: what has my AI agent already done on this compute
 
 ## 0.3: do something about it
 
-- [ ] `--fix`: suggest permission rules that would have stopped what it found. It prints them and changes nothing.
+- [x] `--fix`: suggest permission rules that would have caught what it found. It prints them and changes nothing.
 - [ ] Mark charges your permission rules already allow, so the rest stand out
-- [ ] A list of keys worth replacing, because an agent opened the file they are in
+- [x] A list of secret files an agent opened, so you know which keys to replace
 
 ## 0.4: easier to share and repeat
 
