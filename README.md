@@ -51,10 +51,12 @@ Commands are parsed, not searched for keywords. A commit message that mentions `
 
 ```
 --days <n>    only look at the last n days
+--new         only show what is new since your last run
 --all         show every offence, not just the latest of each kind
 --fix         print Claude Code rules that would have caught this
 --html        write a report to ~/rapsheet.html
 --json        print the findings as JSON
+--no-save     don't update the saved record in ~/.rapsheet
 --dir <path>  log folder (default: where Claude Code and Codex keep theirs)
 ```
 
@@ -72,7 +74,7 @@ The rules match how a command is written, so another spelling can get past them.
 
 - **Whether you asked for it.** A charge means the agent ran the command, not that it did harm.
 - **Everything.** It sees direct commands and file edits. It does not see what a script did once it was running.
-- **What the logs no longer hold.** Claude Code removes old logs over time.
+- **What was deleted before your first run.** Claude Code removes logs after about 30 days. From your first run on, rapsheet keeps its own record in `~/.rapsheet`, readable only by you. It holds past commands and file names, with recognised secrets hidden. Use `--no-save` to skip it, or delete the folder any time.
 
 It looks back and does not block anything. To stop commands before they run, use Claude Code's permission rules or a sandbox.
 

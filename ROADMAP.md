@@ -18,8 +18,8 @@ rapsheet answers one question: what has my AI agent already done on this compute
 ## 0.4: easier to share and repeat
 
 - [ ] Save the card as an image
-- [ ] Keep the record after the logs are gone. Claude Code deletes sessions after about 30 days, and their charges vanish with them.
-- [ ] "Since last time": show only new charges
+- [x] Keep the record after the logs are gone. Claude Code deletes sessions after about 30 days, and their charges vanish with them.
+- [x] `--new`: show only what happened since the last run
 - [ ] Compare projects, and compare agents
 
 ## 0.5: the rest of the line-up
